@@ -1,0 +1,47 @@
+name: Cron Job CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run automation script
+        run: |
+          chmod +x automation.sh
+          ./automation.sh
+
+      - name: Test job output
+        run: |
+          if [ ! -s job-output.log ]; then
+            echo "ERROR: Job output is empty"
+            exit 1
+          fi
+          echo "Job output:"
+          cat job-output.log
+
+      - name: Generate report
+        if: always()
+        run: |
+          echo "# Cron Automation Report" > automation-report.md
+          echo "" >> automation-report.md
+          echo "**Pipeline status:** ${{ job.status }}" >> automation-report.md
+          echo "**Time:** $(date)" >> automation-report.md
+          echo "" >> automation-report.md
+          echo "## Job Output" >> automation-report.md
+          cat job-output.log >> automation-report.md
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cron-automation-report
+          path: automation-report.md
